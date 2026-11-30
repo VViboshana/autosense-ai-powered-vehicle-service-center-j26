@@ -1,0 +1,189 @@
+/* "Ask the garage" (AskTheGarage.tsx): the floating orb, the chat panel and its AI motion.
+   Colours of the AI motion: AutoSense orange first, then amber, pink, violet and blue. */
+:root {
+  --ag-c1: #f26a1b; --ag-c2: #ffb020; --ag-c3: #ff4f8b; --ag-c4: #7c5cff; --ag-c5: #2fa8ff;
+  --ag-gradient: conic-gradient(from 0deg, var(--ag-c1), var(--ag-c2), var(--ag-c3), var(--ag-c4), var(--ag-c5), var(--ag-c1));
+}
+
+/* ---------- Launcher: a quiet light pill with the assistant icon (just the icon on phones) ---------- */
+@property --ag-angle { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.ag-launcher {
+  position: fixed; right: 24px; bottom: 24px; z-index: 1045; display: flex; align-items: center; gap: 0.55rem;
+  padding: 4px 1rem 4px 4px; border: 1px solid var(--as-line); border-radius: 999px; cursor: pointer;
+  background: rgb(255 255 255 / 92%); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  color: #344054; font-size: 0.85rem; font-weight: 600; box-shadow: 0 8px 22px -12px rgb(20 26 34 / 35%);
+  transition: transform 0.3s cubic-bezier(0.3, 1.6, 0.5, 1), box-shadow 0.3s, color 0.2s;
+  animation: ag-launch-in 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.2) 0.4s both;
+}
+.ag-launcher:hover, .ag-launcher:focus-visible { transform: translateY(-2px); color: var(--as-ink); box-shadow: 0 12px 26px -12px rgb(20 26 34 / 45%); }
+.ag-launcher.open { padding: 4px; }
+.ag-launcher.open .ag-launcher-text { display: none; }
+@keyframes ag-launch-in { from { opacity: 0; transform: translateY(16px) scale(0.9); } }
+@media (max-width: 991.98px) {
+  .ag-launcher { bottom: calc(84px + env(safe-area-inset-bottom)); right: 14px; padding: 0; border: 0; background: none; backdrop-filter: none; box-shadow: none; }
+  .ag-launcher-text { display: none; }
+  .ag-launcher .ag-icon { box-shadow: 0 10px 22px -8px rgb(124 92 255 / 55%), 0 6px 14px -6px rgb(242 106 27 / 45%); }
+}
+
+/* The icon: orb + white AutoSense wrenches, in a thin turning colour ring */
+.ag-icon {
+  flex: none; display: inline-block; line-height: 0; padding: 2px; border-radius: 50%;
+  background: conic-gradient(from var(--ag-angle), var(--ag-c1), var(--ag-c2), var(--ag-c3), var(--ag-c4), var(--ag-c5), var(--ag-c1));
+  box-shadow: 0 6px 16px -8px rgb(124 92 255 / 60%); animation: ag-border-turn 5s linear infinite;
+}
+.ag-icon-in { position: relative; display: block; border-radius: 50%; border: 2px solid #fff; overflow: hidden; box-sizing: content-box; }
+.ag-icon-in > canvas, .ag-icon-in > .ag-orb-fallback { position: absolute; inset: 0; }
+.ag-icon-logo { position: absolute; inset: 0; width: 100%; height: 100%; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 55%)); }
+@keyframes ag-border-turn { to { --ag-angle: 360deg; } }
+
+/* ---------- Panel shell + edge glow ---------- */
+.ag-shell {
+  position: fixed; right: 24px; bottom: 96px; z-index: 1050; width: min(400px, calc(100vw - 32px));
+  height: min(640px, calc(100vh - 130px)); border-radius: 22px; transform-origin: bottom right;
+  animation: ag-open 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+@keyframes ag-open { from { opacity: 0; transform: translateY(12px) scale(0.94); } }
+.ag-ring, .ag-halo { position: absolute; overflow: hidden; opacity: 0; transition: opacity 0.7s ease; pointer-events: none; }
+.ag-ring { inset: -2px; border-radius: 24px; }
+.ag-halo { inset: -8px; border-radius: 30px; filter: blur(18px); }
+.ag-ring::before, .ag-halo::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 250%; aspect-ratio: 1; translate: -50% -50%;
+  background: var(--ag-gradient); animation: ag-spin 3.2s linear infinite;
+}
+.ag-shell.working .ag-ring { opacity: 1; }
+.ag-shell.working .ag-halo { opacity: 0.75; }
+@keyframes ag-spin { to { rotate: 360deg; } }
+
+.ag-panel {
+  position: relative; height: 100%; display: flex; flex-direction: column; overflow: hidden; border-radius: 22px;
+  background: var(--as-surface, #fff); box-shadow: 0 24px 60px -18px rgb(20 26 34 / 35%), 0 0 0 1px var(--as-line);
+}
+@media (max-width: 575.98px) {
+  .ag-shell { inset: 0; width: auto; height: auto; border-radius: 0; animation-name: ag-open-up; }
+  .ag-ring { inset: 0; border-radius: 0; }
+  .ag-panel { margin: 3px; height: calc(100% - 6px); border-radius: 0; }
+  .ag-shell:not(.working) .ag-panel { margin: 0; height: 100%; }
+  .ag-halo { display: none; }
+}
+@keyframes ag-open-up { from { opacity: 0; transform: translateY(30px); } }
+
+/* Soft colour wash behind the chat; brighter while it works */
+.ag-mesh { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ag-mesh i { position: absolute; width: 70%; aspect-ratio: 1; border-radius: 50%; filter: blur(60px); opacity: 0.13; transition: opacity 1s; }
+.ag-mesh i:nth-child(1) { background: var(--ag-c1); left: -25%; top: -20%; animation: ag-drift1 14s ease-in-out infinite alternate; }
+.ag-mesh i:nth-child(2) { background: var(--ag-c4); right: -30%; top: 30%; animation: ag-drift2 17s ease-in-out infinite alternate; }
+.ag-mesh i:nth-child(3) { background: var(--ag-c5); left: 10%; bottom: -35%; animation: ag-drift1 19s ease-in-out infinite alternate-reverse; }
+.ag-shell.working .ag-mesh i { opacity: 0.26; }
+@keyframes ag-drift1 { to { translate: 25% 20%; } }
+@keyframes ag-drift2 { to { translate: -30% -15%; } }
+
+/* ---------- Head ---------- */
+.ag-head { position: relative; display: flex; align-items: center; gap: 0.6rem; padding: 0.75rem 0.85rem; border-bottom: 1px solid var(--as-line); background: rgb(255 255 255 / 70%); backdrop-filter: blur(10px); }
+.ag-title { display: grid; line-height: 1.2; min-width: 0; }
+.ag-title b { font-size: 0.98rem; color: var(--as-ink); }
+.ag-title small { color: var(--as-muted); font-size: 0.76rem; }
+.ag-ai { font-weight: 600; background: linear-gradient(90deg, var(--as-primary), #7c5cff); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ag-close { margin-left: auto; border: 0; background: none; color: var(--as-muted); width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; }
+.ag-close:hover { background: var(--as-canvas); color: var(--as-ink); }
+
+/* ---------- Messages ---------- */
+.ag-list { position: relative; flex: 1; overflow-y: auto; padding: 0.9rem; display: flex; flex-direction: column; gap: 0.55rem; overscroll-behavior: contain; }
+.ag-msg { max-width: 86%; padding: 0.55rem 0.8rem; border-radius: 16px; font-size: 0.92rem; line-height: 1.5; animation: ag-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; overflow-wrap: anywhere; }
+.ag-me { align-self: flex-end; background: var(--as-primary); color: #fff; border-bottom-right-radius: 5px; }
+.ag-bot { align-self: flex-start; background: rgb(241 243 246 / 92%); color: var(--as-ink); border-bottom-left-radius: 5px; }
+.ag-welcome { animation-delay: 0.1s; }
+.ag-error { color: #b42318; background: #fef3f2; }
+.ag-msg[lang="si"] { font-family: 'Noto Sans Sinhala', 'Iskoola Pota', 'Nirmala UI', var(--bs-body-font-family); }
+.ag-msg[lang="ta"] { font-family: 'Noto Sans Tamil', 'Latha', 'Nirmala UI', var(--bs-body-font-family); }
+@keyframes ag-pop { from { opacity: 0; transform: translateY(8px) scale(0.97); } }
+.ag-pop { animation: ag-pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.ag-bot-turn { display: flex; flex-direction: column; gap: 0.4rem; align-items: flex-start; }
+.ag-source { display: block; margin-top: 0.2rem; font-size: 0.7rem; color: var(--as-muted); }
+
+.ag-chips, .ag-links { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.ag-chip {
+  border: 1px solid var(--as-line); background: rgb(255 255 255 / 85%); color: var(--as-ink); border-radius: 999px;
+  padding: 0.32rem 0.75rem; font-size: 0.82rem; text-decoration: none; transition: border-color 0.2s, color 0.2s, transform 0.2s;
+}
+.ag-chip:hover { border-color: var(--as-brand); color: var(--as-primary); transform: translateY(-1px); }
+.ag-chips .ag-chip { animation: ag-pop 0.4s both; }
+.ag-chips .ag-chip:nth-child(2) { animation-delay: 0.06s; }
+.ag-chips .ag-chip:nth-child(3) { animation-delay: 0.12s; }
+.ag-chips .ag-chip:nth-child(4) { animation-delay: 0.18s; }
+.ag-chips .ag-chip:nth-child(5) { animation-delay: 0.24s; }
+
+/* ---------- Thinking: AutoSense logo mark + shimmering step ---------- */
+.ag-thinking { display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; padding: 0.25rem 0.2rem; animation: ag-pop 0.3s both; }
+.ag-shimmer {
+  background: linear-gradient(90deg, var(--as-muted) 0%, var(--as-muted) 38%, var(--as-primary) 50%, var(--as-muted) 62%, var(--as-muted) 100%);
+  background-size: 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: ag-sweep 1.7s linear infinite, ag-pop 0.3s both;
+}
+@keyframes ag-sweep { from { background-position: 100% 0; } to { background-position: 0% 0; } }
+.ag-checked { display: inline-flex; align-items: center; gap: 0.35rem; border: 0; background: none; padding: 0.1rem 0.2rem; font-size: 0.76rem; color: var(--as-muted); }
+.ag-checked:hover { color: var(--as-ink); }
+.ag-steps { list-style: none; margin: 0; padding: 0 0 0 0.3rem; font-size: 0.78rem; color: var(--as-muted); display: grid; gap: 0.15rem; }
+.ag-steps .bi { color: var(--as-success, #0f7a52); margin-right: 0.3rem; }
+
+.ag-mark { flex: none; overflow: visible; }
+.ag-mark-a, .ag-mark-b { transform-box: fill-box; transform-origin: center; }
+.ag-mark-a { rotate: 45deg; }
+.ag-mark-b { rotate: -45deg; }
+.ag-mark-think .ag-mark-a { animation: ag-turn-a 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.ag-mark-think .ag-mark-b { animation: ag-turn-b 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite; }
+.ag-mark-think .ag-mark-tile { animation: ag-tile-glow 1.1s ease-in-out infinite; }
+.ag-mark-done { animation: ag-settle 0.7s cubic-bezier(0.2, 1.6, 0.4, 1); transform-origin: center; }
+.ag-mark-idle { opacity: 0.55; }
+/* The wrench is the same after half a turn, so each turns a quarter: they close into one bar and open into the X again */
+@keyframes ag-turn-a { 0% { rotate: 45deg; } 70%, 100% { rotate: 135deg; } }
+@keyframes ag-turn-b { 0% { rotate: -45deg; } 70%, 100% { rotate: -135deg; } }
+@keyframes ag-tile-glow { 50% { filter: brightness(1.12) saturate(1.1); } }
+@keyframes ag-settle { 0% { scale: 0.8; } 60% { scale: 1.15; } 100% { scale: 1; } }
+
+/* ---------- Answer streaming in ---------- */
+.ag-word { display: inline; opacity: 0; filter: blur(5px); animation: ag-word-in 0.5s ease forwards; }
+@keyframes ag-word-in { to { opacity: 1; filter: blur(0); } }
+.ag-caret {
+  display: inline-block; width: 7px; height: 14px; margin-left: 1px; vertical-align: -2px; border-radius: 2px;
+  background: var(--as-brand); box-shadow: 0 0 10px var(--as-brand), 0 0 2px var(--as-brand);
+  animation: ag-blink 1s steps(2) infinite, ag-caret-out 0.3s ease forwards;
+}
+@keyframes ag-blink { 50% { opacity: 0.25; } }
+@keyframes ag-caret-out { to { opacity: 0; width: 0; margin: 0; } }
+
+/* ---------- Cards ---------- */
+.ag-card { display: grid; gap: 0.2rem; width: 86%; padding: 0.75rem 0.85rem; border-radius: 14px; background: #fff; border: 1px solid var(--as-line); box-shadow: 0 6px 18px -10px rgb(20 26 34 / 25%); font-size: 0.86rem; }
+.ag-card span { color: var(--as-muted); }
+.ag-card .ag-card-when { color: var(--as-ink); font-weight: 600; }
+.ag-card.done { border-color: rgb(15 122 82 / 40%); }
+.ag-card-actions { display: flex; gap: 0.4rem; margin-top: 0.4rem; }
+.ag-card-actions .btn { border-radius: 999px; }
+
+/* ---------- Input ---------- */
+.ag-input { position: relative; display: flex; gap: 0.4rem; margin: 0 0.75rem; padding: 0.3rem 0.3rem 0.3rem 0.9rem; border: 1px solid var(--as-line); border-radius: 999px; background: #fff; transition: border-color 0.2s, box-shadow 0.2s; }
+.ag-input:focus-within { border-color: var(--as-brand); box-shadow: 0 0 0 3px rgb(var(--as-primary-rgb) / 12%); }
+.ag-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font-size: 0.92rem; color: var(--as-ink); }
+.ag-input button { flex: none; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--as-primary); color: #fff; display: grid; place-items: center; transition: opacity 0.2s, transform 0.2s; }
+.ag-input button:disabled { opacity: 0.35; }
+.ag-input button:not(:disabled):hover { transform: scale(1.06); }
+.ag-foot { position: relative; margin: 0.4rem 0.9rem 0.65rem; font-size: 0.68rem; color: var(--as-muted); text-align: center; }
+
+/* ---------- CSS orb where WebGL is missing ---------- */
+.ag-orb-fallback {
+  display: block; border-radius: 50%;
+  background: radial-gradient(ellipse 70% 18% at 50% 46%, rgb(242 106 27 / 80%), transparent), radial-gradient(ellipse 60% 14% at 45% 58%, rgb(47 168 255 / 70%), transparent),
+    radial-gradient(ellipse 55% 12% at 55% 38%, rgb(255 79 139 / 60%), transparent), linear-gradient(#1a1630, #090b13);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 12%); animation: ag-blob 6s linear infinite;
+}
+.ag-orb-thinking { animation-duration: 1.6s; }
+@keyframes ag-blob { to { rotate: 360deg; } }
+
+/* ---------- Reduced motion: no spinning, sweeping or drifting; things simply appear ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ag-ring::before, .ag-halo::before, .ag-mesh i, .ag-orb-fallback { animation: none; }
+  .ag-shimmer { animation: none; color: var(--as-primary); background: none; }
+  .ag-mark-think .ag-mark-a, .ag-mark-think .ag-mark-b, .ag-mark-think .ag-mark-tile, .ag-mark-done, .ag-icon, .ag-launcher { animation: none; }
+  .ag-word { animation: none; opacity: 1; filter: none; }
+  .ag-caret { display: none; }
+  .ag-shell, .ag-msg, .ag-pop, .ag-chips .ag-chip, .ag-thinking { animation: none; }
+}
