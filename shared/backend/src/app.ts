@@ -14,6 +14,7 @@ import { myBookingsRoutes } from './modules/bookings/myBookings.routes.js';
 import { claimsRoutes } from './modules/claims/claims.routes.js';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
 import { aiRoutes } from './modules/ai/ai.routes.js';
+import { assistantRoutes } from './modules/assistant/assistant.routes.js';
 import { inspectionsRoutes } from './modules/inspections/inspections.routes.js';
 import { jobsRoutes } from './modules/jobs/jobs.routes.js';
 import { myServiceCentreRoutes } from './modules/occupancy/occupancy.my.routes.js';
@@ -58,6 +59,7 @@ export function createApp(pool: pg.Pool, env: Env) {
   app.use('/api/admin/audit', auditRoutes(pool));
   // Customers
   app.use('/api/my/bookings', myBookingsRoutes(pool));
+  app.use('/api/my/assistant', assistantRoutes(pool, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_ASSISTANT_MODEL }));
   app.use('/api/my/service-centre', myServiceCentreRoutes(pool));
   app.use('/api/my', myActivityRoutes(pool));
   app.use('/api/my', myRoutes(pool, env.UPLOAD_DIR, { apiKey: env.GEMINI_API_KEY, model: env.GEMINI_MODEL }));

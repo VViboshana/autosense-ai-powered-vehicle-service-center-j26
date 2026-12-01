@@ -7,6 +7,7 @@ import { apiSend } from '@/lib/api';
 import { initials } from '@/lib/format';
 import { useApi } from '@/lib/useApi';
 import { BUSINESS, telUrl } from '@/site/business';
+import { AskTheGarage } from './assistant/AskTheGarage';
 import type { MyNotifications, Notice } from './customer.types';
 import { timeAgo, type PortalContext } from './portal';
 import './customer.css';
@@ -116,6 +117,8 @@ export function CustomerLayout() {
         </Link>
         {NAV.slice(2).map((n) => <TabLink key={n.to} {...n} />)}
       </nav>
+
+      <AskTheGarage />
     </div>
   );
 }
