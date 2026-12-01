@@ -13,6 +13,8 @@
  * Pure: no database, so it can be tested and later fed by the learning layer (step 3) or the workshop simulator.
  */
 export const ETA_METHOD = 'eta-v1';
+/** The same engine with the active learned factors (step 3) */
+export const ETA_LEARNED_METHOD = 'eta-v2';
 export const OVERRUN_MINUTES = 15;
 
 export type InBayJob = { jobId: number; bayId: number; startedAt: Date; minutes: number };

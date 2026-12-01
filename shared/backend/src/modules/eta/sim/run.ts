@@ -9,7 +9,7 @@
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { LEARNING_METHOD, PRIOR_JOBS } from '../eta.learning.js';
+import { LEARNING_METHOD, PLAUSIBLE, PRIOR_JOBS } from '../eta.learning.js';
 import { ETA_METHOD } from '../eta.js';
 import { DEFAULT_PARAMS, MODEL_SPREAD, simulate, type SimJob } from './simulate.js';
 
@@ -123,7 +123,7 @@ can predict. Week by week: \`weekly.csv\`; the first 12 days: \`first-days.csv\`
 - ${p.bays} bays, about ${p.carsPerDay} cars a day (Poisson), Monday to Saturday, 60% arriving 08:00-11:00, the rest until 16:00.
 - First come, first served into the first free bay; plain clock time, labour only (like the engine).
 - Service mix and minutes: \`SERVICES\` in simulate.ts (minutes = dealer standard labour times).
-- Learning: factor = exp(sum ln(actual/book) / (jobs + ${PRIOR_JOBS})), ratios clipped to [1/3, 3].
+- Learning: factor = exp(sum ln(actual/book) / (jobs + ${PRIOR_JOBS})), jobs under 1/${PLAUSIBLE} or over ${PLAUSIBLE} times the book time left out (not real work times).
 
 ## Where the variation comes from
 

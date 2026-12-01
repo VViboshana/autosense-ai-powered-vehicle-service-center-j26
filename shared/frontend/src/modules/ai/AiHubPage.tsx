@@ -4,6 +4,7 @@ import { ErrorState, Skeleton } from '@/components/ui/States';
 import { PageHeader } from '@/layout/PageHeader';
 import { useApi } from '@/lib/useApi';
 import { AiDamageTab } from './AiDamageTab';
+import { AiEtaTab } from './AiEtaTab';
 import { AiLabTab } from './AiLabTab';
 import { AiLearningTab } from './AiLearningTab';
 import { AiOverview } from './AiOverview';
@@ -17,6 +18,7 @@ const TABS = [
   { key: 'damage', icon: 'bi-camera', label: 'Damage model' },
   { key: 'learning', icon: 'bi-arrow-repeat', label: 'Learning' },
   { key: 'lab', icon: 'bi-flask', label: 'Test lab' },
+  { key: 'eta', icon: 'bi-stopwatch', label: 'Time engine' },
 ] as const;
 type Tab = (typeof TABS)[number]['key'];
 
@@ -53,6 +55,7 @@ export function AiHubPage() {
           </nav>
           <div role="tabpanel" className="ai-panel" key={tab}>
             {tab === 'sound' ? <AiSoundTab />
+              : tab === 'eta' ? <AiEtaTab />
               : tab === 'lab' ? <AiLabTab />
               : overview.error && !overview.data ? <ErrorState error={overview.error} onRetry={overview.reload} title="The AI figures couldn't be loaded" />
               : !overview.data ? <Card><div className="as-card-body pt-3"><Skeleton width="60%" /><div className="mt-3"><Skeleton width="100%" /></div></div></Card>

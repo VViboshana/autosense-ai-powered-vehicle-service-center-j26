@@ -21,7 +21,7 @@ can predict. Week by week: `weekly.csv`; the first 12 days: `first-days.csv`.
 - 9 bays, about 20 cars a day (Poisson), Monday to Saturday, 60% arriving 08:00-11:00, the rest until 16:00.
 - First come, first served into the first free bay; plain clock time, labour only (like the engine).
 - Service mix and minutes: `SERVICES` in simulate.ts (minutes = dealer standard labour times).
-- Learning: factor = exp(sum ln(actual/book) / (jobs + 5)), ratios clipped to [1/3, 3].
+- Learning: factor = exp(sum ln(actual/book) / (jobs + 5)), jobs under 1/4 or over 4 times the book time left out (not real work times).
 
 ## Where the variation comes from
 
