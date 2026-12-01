@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint src",
     "test": "vitest run",
+    "eta:sim": "tsx src/modules/eta/sim/run.ts",
     "db:migrate": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/cli.ts migrate",
     "db:seed": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/cli.ts seed",
     "db:reset": "tsx --env-file-if-exists=.env --env-file-if-exists=.env.local src/db/cli.ts reset",

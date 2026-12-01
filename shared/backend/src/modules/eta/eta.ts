@@ -38,11 +38,16 @@ export type JobEta = {
 
 const addMinutes = (d: Date, minutes: number) => new Date(d.getTime() + minutes * 60_000);
 
-/** The work minutes for one car (see the header). Inspection hours are a range: its middle is used. */
-export function workMinutes(w: { planMinutes: number | null; serviceMinutes: number; inspectionHours: [number, number] | null }): number {
+/**
+ * The work minutes for one car (see the header). Inspection hours are a range: its middle is used. `factor` is the
+ * learned pace of this service at this workshop (eta.learning.ts; 1 = the book time); a confirmed plan is used as is.
+ */
+export function workMinutes(w: {
+  planMinutes: number | null; serviceMinutes: number; inspectionHours: [number, number] | null; factor?: number;
+}): number {
   if (w.planMinutes != null && w.planMinutes > 0) return w.planMinutes;
   const inspection = w.inspectionHours ? ((w.inspectionHours[0] + w.inspectionHours[1]) / 2) * 60 : 0;
-  return Math.round(w.serviceMinutes + inspection);
+  return Math.round((w.serviceMinutes + inspection) * (w.factor ?? 1));
 }
 
 /** ETAs for every car in a bay or in the queue. Queued cars get none when there are no bays. */
