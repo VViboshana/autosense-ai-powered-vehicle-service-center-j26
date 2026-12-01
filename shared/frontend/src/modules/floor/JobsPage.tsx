@@ -235,7 +235,7 @@ function OpenJobs({ tick, onChanged }: { tick: number; onChanged: () => void }) 
           <>
             <div className="table-responsive">
               <table className="table as-table mb-0">
-                <thead><tr><th>Vehicle</th><th>Service</th><th>Stage</th><th>Bay</th><th>Checked in</th><th aria-label="Actions" /></tr></thead>
+                <thead><tr><th>Vehicle</th><th>Service</th><th>Stage</th><th>Bay</th><th>Checked in</th><th>ETA</th><th aria-label="Actions" /></tr></thead>
                 <tbody>
                   {data.records.map((j) => (
                     <tr key={j.jobId}>
@@ -244,6 +244,15 @@ function OpenJobs({ tick, onChanged }: { tick: number; onChanged: () => void }) 
                       <td><StatusPill tone={STAGES[j.stage].tone}>{STAGES[j.stage].label}</StatusPill></td>
                       <td className="small">{j.bay ?? '—'}</td>
                       <td className="small as-num">{formatTime(j.checkedInAt)}</td>
+                      <td className="small as-num">
+                        {j.eta ? (
+                          <>
+                            Ready ~{formatTime(j.eta.readyAt)}
+                            {j.eta.queued && <div className="text-body-secondary">Bay ~{formatTime(j.eta.bayFreeAt)}</div>}
+                            {j.eta.overrun && <div className="text-warning-emphasis">Over its estimate</div>}
+                          </>
+                        ) : '—'}
+                      </td>
                       <td className="text-end"><JobActions job={j} onDone={() => { reload(); onChanged(); }} /></td>
                     </tr>
                   ))}

@@ -12,7 +12,7 @@ const base: HandoverInput = {
   areas: [],
   sounds: [],
   serviceNames: { TYRE_SERVICE: 'Tyre service', BRAKE_SERVICE: 'Brake service', LIGHTING_REPAIR: 'Lighting repair' },
-  methods: { severity: 'rule-v0', repair: 'repair-v0', mechanical: 'sound-repair-v0' },
+  methods: { severity: 'rule-v0', repair: 'repair-v1', mechanical: 'sound-repair-v1' },
 };
 
 describe('hand-over to maintenance forecasting (inspection-handover-v1)', () => {
@@ -54,9 +54,9 @@ describe('hand-over to maintenance forecasting (inspection-handover-v1)', () => 
       areas: [{ label: 'lamp_broken', severity: 'moderate', where: 'Right headlight' }, { label: 'scratch', severity: 'minor', where: 'Front bumper, left side' }],
       sounds: [{ situation: 'braking', label: 'worn_brakes' }],
     });
-    expect(h.work.bodyHours).toEqual([1, 2.5]);
-    expect(h.work.mechanicalHours).toEqual([1.5, 2.5]);
-    expect(h.work.totalHours).toEqual([2.5, 5]);
+    expect(h.work.bodyHours).toEqual([1, 2]);
+    expect(h.work.mechanicalHours).toEqual([2, 2]);
+    expect(h.work.totalHours).toEqual([3, 4]);
     expect(h.work.services.map((s) => [s.code, s.kind, s.name])).toEqual([
       ['LIGHTING_REPAIR', 'body', 'Lighting repair'],
       ['BODY_REPAIR', 'body', 'BODY_REPAIR'],

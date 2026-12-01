@@ -15,6 +15,7 @@ import { mechanicalPlan } from '../inspections/inspections.mechanical.js';
 import { SOUND_FAULTS, type SoundLabel, type SoundSituation } from '../inspections/inspections.sound.js';
 import type { GeminiSettings } from '../../integrations/llm/gemini.js';
 import { reportSummary, SUMMARY_LANGUAGES } from './my.summary.js';
+import { liveEtas } from '../eta/eta.repository.js';
 
 const claimBody = z.object({
   registrationNo: z
@@ -325,6 +326,7 @@ export function myRoutes(pool: pg.Pool, uploadDir: string, writer: GeminiSetting
         [id],
       );
       const j = job.rows[0];
+      const eta = j ? (await liveEtas(pool)).get(j.job_id) ?? null : null;
       status = j
         ? {
             jobNo: j.job_no,
@@ -337,10 +339,11 @@ export function myRoutes(pool: pg.Pool, uploadDir: string, writer: GeminiSetting
             queuePosition: j.queue_position === null ? null : Number(j.queue_position),
             // The maintenance plan for this visit is confirmed (component 3): the journey's "Maintenance plan" step is done
             planReady: Boolean(j.plan),
-            // From the confirmed plan's labour estimate, counted from when it was confirmed (the car is already in a bay)
-            estimatedReadyAt: j.plan?.minutes != null && j.stage !== 'ready'
-              ? new Date(new Date(j.plan.confirmedAt).getTime() + Number(j.plan.minutes) * 60_000).toISOString()
-              : null,
+            // Time engine (eta-v1): from the bays and the queue, with the plan's minutes once it is confirmed
+            estimatedReadyAt: eta?.readyAt ?? null,
+            // While waiting: when a bay is expected to be free for this car
+            estimatedBayAt: eta?.queued ? eta.bayFreeAt : null,
+            etaOverrun: eta?.overrun ?? false,
           }
         : null;
     }

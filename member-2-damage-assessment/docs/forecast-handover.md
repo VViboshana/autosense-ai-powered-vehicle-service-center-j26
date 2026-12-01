@@ -47,7 +47,7 @@ vehicle bootstrap's `inspections[].inspectionId`).
 | `work.services[]` | `{ code, name, kind, priority, effortHours }` | `kind`: `body` or `mechanical`; `priority`: `before_driving` / `soon` / `planned` / `cosmetic` |
 | `parts[]` | `{ part, quantity, for[], kind }` | proposed parts |
 | `findings.damage[]`, `findings.sounds[]` | | the detail behind all of the above |
-| `methods` | | `rule-v0`, `repair-v0`, `sound-repair-v0`, `parts-v0`; `validated: false` |
+| `methods` | | `rule-v0`, `repair-v1`, `sound-repair-v1`, `parts-v0`; `validated: false` |
 
 Sound fault → forecast category: worn brakes → **Brakes**; weak or flat battery → **Battery**; ignition problem, engine
 misfire, tappet noise, low oil, worn belt → **Engine**.
@@ -69,7 +69,7 @@ misfire, tappet noise, low oil, worn belt → **Engine**.
   "work": { "bodyHours": [20, 42.5], "mechanicalHours": [3.5, 6.5], "totalHours": [23.5, 49], "services": ["..."] },
   "parts": [{ "part": "Lamp unit", "quantity": 4, "for": ["Broken lamp, left headlight", "..."], "kind": "body" },
             { "part": "Brake pads", "quantity": 1, "for": ["Worn brakes"], "kind": "mechanical" }],
-  "methods": { "severity": "rule-v0", "repair": "repair-v0", "mechanical": "sound-repair-v0", "parts": "parts-v0", "validated": false }
+  "methods": { "severity": "rule-v0", "repair": "repair-v1", "mechanical": "sound-repair-v1", "parts": "parts-v0", "validated": false }
 }
 ```
 

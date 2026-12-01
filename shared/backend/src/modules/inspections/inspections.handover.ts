@@ -4,8 +4,8 @@ import { SOUND_FAULTS, type SoundLabel, type SoundSituation } from './inspection
 
 /**
  * Hand-over to maintenance forecasting (inspection-handover-v1): what the damage inspection found, said in the forecast's
- * terms, from technician-checked results only. Built from the same rules as the repair guide (repair-v0) and the
- * mechanical guide (sound-repair-v0); adds
+ * terms, from technician-checked results only. Built from the same rules as the repair guide (repair-v1) and the
+ * mechanical guide (sound-repair-v1); adds
  *   - safe to drive: no if anything must be fixed before driving, with the reasons;
  *   - a ready-written diagnosis sentence for the forecast's "technician diagnosis" input;
  *   - category hints: the sound faults mapped to the forecast model's own categories;

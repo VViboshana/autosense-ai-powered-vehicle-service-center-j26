@@ -45,11 +45,11 @@ describe('repair plan for an inspection', () => {
     expect(plan.priority).toBe('before_driving');
     // Most urgent service first (glass), then the most work (body repair before lighting, both "soon")
     expect(plan.services).toEqual([
-      { code: 'GLASS_REPLACEMENT', areas: 1, priority: 'before_driving', effortHours: [1.5, 3] },
+      { code: 'GLASS_REPLACEMENT', areas: 1, priority: 'before_driving', effortHours: [2, 2] },
       { code: 'BODY_REPAIR', areas: 6, priority: 'soon', effortHours: [14, 28] },
-      { code: 'LIGHTING_REPAIR', areas: 2, priority: 'soon', effortHours: [1, 3] },
+      { code: 'LIGHTING_REPAIR', areas: 2, priority: 'soon', effortHours: [1, 2] },
     ]);
-    expect(plan.effortHours).toEqual([16.5, 34]);
+    expect(plan.effortHours).toEqual([17, 32]);
     expect(plan.validated).toBe(false);
   });
 

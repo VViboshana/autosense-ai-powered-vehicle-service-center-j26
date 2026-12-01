@@ -1,5 +1,5 @@
 /**
- * Repair guide (repair-v0): from a damaged area's final damage type and severity (after the technician's review) to
+ * Repair guide (repair-v1): from a damaged area's final damage type and severity (after the technician's review) to
  *   - a repair priority (how urgent),
  *   - the service category that fixes it (a workshop.service_types code), and
  *   - an estimated repair effort in workshop hours (a range).
@@ -9,7 +9,7 @@
  * by the service centre's technician: shown as a guide, never as a quote. See
  * member-2-damage-assessment/docs/severity-and-repair-guide.md.
  */
-export const REPAIR_METHOD = 'repair-v0';
+export const REPAIR_METHOD = 'repair-v1';
 export const REPAIR_VALIDATED = false;
 
 export const PRIORITIES = ['before_driving', 'soon', 'planned', 'cosmetic'] as const;
@@ -26,14 +26,18 @@ const SERVICE: Record<string, string> = {
   tire_flat: 'TYRE_SERVICE',
 };
 
-/** Proposed workshop hours for one damaged area, by damage type and severity (to be confirmed by the technician). */
+/**
+ * Workshop hours for one damaged area, by damage type and severity. Glass, lamp and tyre come from a Sri Lankan authorised
+ * dealer's standard labour times (median across vehicle models). Dent, scratch and crack stay PROPOSED: the dealer's
+ * paint times include drying time, so they are not hands-on hours (to be confirmed by the technician).
+ */
 const EFFORT: Record<string, Partial<Record<string, Hours>>> = {
   dent: { minor: [0.5, 1], moderate: [1.5, 3], severe: [4, 8] }, // paintless repair / filler and refinish / panel replacement
   scratch: { minor: [0.5, 1], moderate: [1.5, 3], severe: [3, 5] }, // polish / refinish the panel / repaint several panels
   crack: { minor: [0.5, 1], moderate: [1.5, 3], severe: [2, 4] }, // plastic repair and refinish / replace the bumper or panel
-  glass_shatter: { minor: [1.5, 3], moderate: [1.5, 3], severe: [1.5, 3] }, // replace the glass, including adhesive curing
-  lamp_broken: { minor: [0.5, 1.5], moderate: [0.5, 1.5], severe: [0.5, 1.5] }, // replace the lamp unit
-  tire_flat: { minor: [0.3, 0.75], moderate: [0.3, 0.75], severe: [0.3, 0.75] }, // repair the puncture or fit a new tyre
+  glass_shatter: { minor: [2.1, 2.1], moderate: [2.1, 2.1], severe: [2.1, 2.1] }, // replace the glass (dealer: door glass 2.1 h)
+  lamp_broken: { minor: [0.4, 1], moderate: [0.4, 1], severe: [0.4, 1] }, // dealer: bulb 0.4 h to headlamp unit 1.0 h
+  tire_flat: { minor: [0.4, 1.2], moderate: [0.4, 1.2], severe: [0.4, 1.2] }, // dealer: refit tyre 0.4 h, + balance 0.76 h
 };
 
 /** Damage types that make the vehicle unsafe whatever their size, and why (the same as the severity rule's overrides). */

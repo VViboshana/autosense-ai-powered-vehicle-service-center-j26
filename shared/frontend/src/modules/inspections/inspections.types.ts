@@ -6,7 +6,7 @@ export type InspectionStatus = 'draft' | 'processing' | 'awaiting_review' | 'con
 export type ViewAngle = 'front' | 'rear' | 'left' | 'right' | 'other';
 export type ReviewStatus = 'pending' | 'confirmed' | 'corrected' | 'rejected';
 
-/** Repair guide (backend inspections.repair.ts, repair-v0): from the final damage type and severity. */
+/** Repair guide (backend inspections.repair.ts, repair-v1): from the final damage type and severity. */
 export type Priority = 'before_driving' | 'soon' | 'planned' | 'cosmetic';
 export type Hours = [number, number];
 export type AreaRepair = { priority: Priority; why: string; service: string | null; effortHours: Hours | null };
@@ -93,7 +93,7 @@ export type InspectionDetail = {
   repair: RepairPlan;
   /** Sound recordings made with the inspection, at most one per situation */
   sounds: SoundCheck[];
-  /** Mechanical repair guide from the sound findings (sound-repair-v0), kept apart from the body-damage plan */
+  /** Mechanical repair guide from the sound findings (sound-repair-v1), kept apart from the body-damage plan */
   mechanical: MechanicalPlan;
   /** What the maintenance forecast receives (inspection-handover-v1); a draft until the inspection is confirmed */
   handover: Handover;

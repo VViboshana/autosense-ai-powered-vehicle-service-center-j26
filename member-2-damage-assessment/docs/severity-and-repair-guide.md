@@ -9,7 +9,7 @@ This document answers the PP1 panel's recommendations:
 
 It describes what the system does now. The rules live in code, and this text must match them:
 - **Severity:** `backend/app/severity_rules.json` and `backend/app/severity.py` (method **rule-v0**).
-- **Repair guide:** `shared/backend/src/modules/inspections/inspections.repair.ts` (method **repair-v0**).
+- **Repair guide:** `shared/backend/src/modules/inspections/inspections.repair.ts` (method **repair-v1**).
 
 ## 1. The pipeline at a glance
 
@@ -24,7 +24,7 @@ photo ─► damage model (YOLO11n-seg, CarDD) ─► damage regions (type, outl
    technician reviews every region: confirm, correct the type or severity, reject, or add missed damage
               │
               ▼
-   repair guide (repair-v0), from the FINAL type and severity:
+   repair guide (repair-v1), from the FINAL type and severity:
    priority ─ service category ─ estimated effort (hours)
 ```
 
@@ -84,7 +84,7 @@ every grade, and those decisions are the data for calibrating the rules (section
 **Status:** the thresholds are **proposed** (rule-v0) and not yet validated with the service centre's technician. The
 system shows "not yet validated" wherever severity appears.
 
-## 4. Repair priority (repair-v0)
+## 4. Repair priority (repair-v1)
 
 Worked out from the final damage type and severity of each damaged area:
 
@@ -111,17 +111,22 @@ the most work.
 
 ## 6. Estimated repair effort
 
-Workshop hours per damaged area, as a range. **These are proposed typical body-shop times, not yet confirmed by the
-service centre's technician.**
+Workshop hours per damaged area, as a range (repair-v1, December 2026).
+
+- **Glass, lamp and tyre** come from a Sri Lankan authorised dealer's **standard labour times**: the median across the
+  dealer's vehicle models for the matching operation.
+- **Dent, scratch and crack** stay **proposed** body-shop times. The dealer's repaint times (about 8 h per panel)
+  include paint drying, so they are not hands-on work hours.
+- None of them is confirmed by a service centre's technician yet.
 
 | Type | Minor | Moderate | Severe |
 |---|---|---|---|
 | Dent | 0.5–1 h (paintless repair) | 1.5–3 h (filler, refinish) | 4–8 h (replace or rebuild the panel) |
 | Scratch | 0.5–1 h (polish) | 1.5–3 h (refinish the panel) | 3–5 h (repaint several panels) |
 | Crack | 0.5–1 h | 1.5–3 h (plastic repair, refinish) | 2–4 h (replace the bumper or panel) |
-| Shattered glass | 1.5–3 h (replace, adhesive cure), any severity | | |
-| Broken lamp | 0.5–1.5 h (replace the unit), any severity | | |
-| Flat tyre | 20–45 min (repair or replace), any severity | | |
+| Shattered glass | 2.1 h (dealer: replace door glass), any severity | | |
+| Broken lamp | 0.4–1 h (dealer: bulb 0.4 h to headlamp unit 1.0 h), any severity | | |
+| Flat tyre | 0.4–1.2 h (dealer: refit tyre 0.4 h, plus balancing 0.76 h), any severity | | |
 
 - **Totals:** the inspection's total adds up the areas, assuming they are repaired one after another, so it's an upper
   bound when work runs in parallel.
@@ -144,7 +149,8 @@ are joined into one damaged area, graded by its worst piece. So one crack is one
      comparison.
 2. **Priority and service:** the technician checks the suggestion for the same sample. Report the share they accept
    unchanged.
-3. **Effort:** replace the proposed hours with the technician's figures (repair-v1). Once jobs record actual repair
+3. **Effort:** glass, lamp and tyre now use dealer standard times (repair-v1); replace the proposed body hours with
+   the technician's figures (repair-v2). Once jobs record actual repair
    times, report the mean absolute error between estimated and actual hours.
 
 ## 8. Limitations

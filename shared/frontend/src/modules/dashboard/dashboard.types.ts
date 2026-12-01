@@ -66,6 +66,11 @@ export type JobListItem = {
   vehicleId: number;
   /** This visit's maintenance forecast (component 3), once one is made */
   forecast: JobForecast | null;
+  /** Live ETA from the time engine (eta-v1), for cars in a bay or in the queue (only on the Jobs list) */
+  eta?: JobEta | null;
 };
+
+/** bayFreeAt: when its work starts (queued) or started; overrun: in its bay longer than its estimate */
+export type JobEta = { method: string; bayFreeAt: string; readyAt: string; overrun: boolean; queued: boolean };
 
 export type JobForecast = { forecastId: number; status: string; category: string; task: string | null; estimatedMinutes: number | null };

@@ -197,7 +197,7 @@ function CorrectSoundDialog({ inspectionId, s, onClose, onDone }: {
 }
 
 /**
- * Mechanical repair guide (sound-repair-v0) from the sound findings: kept apart from the body-damage repair guide.
+ * Mechanical repair guide (sound-repair-v1) from the sound findings: kept apart from the body-damage repair guide.
  * While reviewing, undecided results count with the model's answer; rejected ones drop out.
  */
 export function MechanicalGuide({ plan, reviewing }: { plan: MechanicalPlan; reviewing: boolean }) {

@@ -42,7 +42,7 @@ export type ReportArea = {
   outlines: number[][][];
   marks: number;
   addedByTechnician: boolean;
-  /** How urgent, which service fixes it, and its estimated effort (repair-v0) */
+  /** How urgent, which service fixes it, and its estimated effort (repair-v1) */
   repair: AreaRepair;
 };
 
@@ -59,7 +59,7 @@ export type InspectionReport = {
   repair: RepairPlan;
   /** What the technician confirmed from the sound recordings (none when the vehicle was not recorded) */
   sounds: { situation: 'starting' | 'idling' | 'braking'; label: string; name: string; advice: string; normal: boolean }[];
-  /** Mechanical work from the confirmed sounds (sound-repair-v0) */
+  /** Mechanical work from the confirmed sounds (sound-repair-v1) */
   mechanical: {
     priority: Priority | null;
     items: { label: string; name: string; priority: Priority; why: string; service: string; effortHours: [number, number] }[];
@@ -104,6 +104,10 @@ export type MyVehicle = {
       readyAt: string | null;
       queuePosition: number | null;
       estimatedReadyAt: string | null;
+      /** While waiting: when a bay should be free for this car (time engine, eta-v1) */
+      estimatedBayAt: string | null;
+      /** In the bay longer than estimated: the ready time keeps moving */
+      etaOverrun: boolean;
       planReady: boolean;
     } | null>;
     inspections: Section<InspectionReport[]>;

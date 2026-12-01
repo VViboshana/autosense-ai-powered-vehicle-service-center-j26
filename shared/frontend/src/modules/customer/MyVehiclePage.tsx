@@ -158,12 +158,20 @@ function StatusTab({ status, latest, plan, onReport, onPlan }: { status: Status;
             <div className="v">{status.queuePosition === 1 ? 'Next for a bay' : `${ordinal(status.queuePosition)} for a bay`}</div>
           </div>
         )}
+        {status.estimatedBayAt && (
+          <div className="cp-stat cp-rise" style={{ '--i': 4 } as CSSProperties}><div className="k">Bay free around</div><div className="v">{formatTime(status.estimatedBayAt)}</div></div>
+        )}
         {status.bayEnteredAt && (
           <div className="cp-stat cp-rise" style={{ '--i': 4 } as CSSProperties}><div className="k">In service for</div><div className="v">{formatDuration(minutesSince(status.bayEnteredAt))}</div></div>
         )}
         <div className="cp-stat cp-rise" style={{ '--i': 5 } as CSSProperties}>
-          <div className="k">Estimated ready</div>
-          <div className="v">{status.estimatedReadyAt ? formatTime(status.estimatedReadyAt) : <span className="text-body-secondary fs-6 fw-normal">Not available yet</span>}</div>
+          <div className="k">{status.readyAt ? 'Ready since' : 'Estimated ready'}</div>
+          <div className="v">
+            {status.readyAt ? formatTime(status.readyAt)
+              : status.estimatedReadyAt ? `Around ${formatTime(status.estimatedReadyAt)}`
+              : <span className="text-body-secondary fs-6 fw-normal">Not available yet</span>}
+          </div>
+          {status.etaOverrun && <div className="small text-body-secondary">Taking a little longer than planned</div>}
         </div>
       </div>
       {latest && (

@@ -534,7 +534,7 @@ function withDecision(inspection: InspectionDetail, detectionId: number, decisio
 }
 
 /**
- * Repair guide for the inspection (repair-v0): how urgent, which services, and roughly how many workshop hours. It
+ * Repair guide for the inspection (repair-v1): how urgent, which services, and roughly how many workshop hours. It
  * follows the final damage type and severity, so it updates as regions are reviewed or corrected. The hours are
  * proposed values not yet confirmed by the technician: a guide for planning, not a quote.
  */

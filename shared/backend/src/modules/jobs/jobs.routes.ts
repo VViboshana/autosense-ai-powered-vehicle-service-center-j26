@@ -8,6 +8,7 @@ import { requireScreen, signedInUser } from '../../middleware/requireScreen.js';
 import { arrivalsFor, findVehicles, JOB_STAGES, listJobs, serviceTypes } from './jobs.repository.js';
 import { centreToday, changeStage, checkIn, type JobAction } from './jobs.service.js';
 import { freeBaysForJobs } from '../occupancy/occupancy.repository.js';
+import { liveEtas } from '../eta/eta.repository.js';
 import { confirmJobInBay } from '../occupancy/occupancy.service.js';
 
 const listQuery = pageQuery.extend({
@@ -53,7 +54,9 @@ export function jobsRoutes(pool: pg.Pool) {
   const router = Router();
 
   router.get('/', requireScreen('JOBS', 'DASHBOARD'), async (req, res) => {
-    sendOk(res, await listJobs(pool, parse(listQuery, req.query)));
+    const [page, etas] = await Promise.all([listJobs(pool, parse(listQuery, req.query)), liveEtas(pool)]);
+    // The live ETA (time engine, eta-v1) for cars in a bay or in the queue
+    sendOk(res, { ...page, records: page.records.map((j) => ({ ...j, eta: etas.get(j.jobId) ?? null })) });
   });
 
   router.get('/arrivals', requireScreen('JOB_CHECK_IN'), async (_req, res) => {
