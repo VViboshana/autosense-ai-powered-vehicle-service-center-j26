@@ -1,6 +1,7 @@
 import type { Db } from '../../db/pool.js';
 import type { GeminiFunction } from '../../integrations/llm/gemini.js';
 import { addDays, bookableDays, bookingProblem, getBookingRules, nowInZone } from '../bookings/bookingRules.js';
+import { liveEtas, type Eta } from '../eta/eta.repository.js';
 import { confirmedInspections } from '../my/my.inspections.js';
 import { QUEUE_POSITION } from '../my/my.routes.js';
 import { summaryFacts } from '../my/my.summary.js';
@@ -75,7 +76,7 @@ const NO_ACCESS = { error: 'This information is switched off for this customer a
 
 type VehicleRow = {
   vehicle_id: number; registration_no: string; make: string; model: string; year: number | null;
-  stage: string | null; checked_in_at: Date | null; bay: string | null; service: string | null; queue_position: string | null;
+  job_id: number | null; stage: string | null; checked_in_at: Date | null; bay: string | null; service: string | null; queue_position: string | null;
   plan: { confirmedAt: string; minutes: number | null } | null;
 };
 
@@ -83,7 +84,7 @@ type VehicleRow = {
 async function myVehicles(db: Db, customerId: number) {
   const { rows } = await db.query<VehicleRow>(
     `SELECT v.vehicle_id, v.registration_no, v.make, v.model, v.year,
-            j.stage, j.checked_in_at, b.name AS bay, st.name AS service, ${QUEUE_POSITION('j')} AS queue_position,
+            j.job_id, j.stage, j.checked_in_at, b.name AS bay, st.name AS service, ${QUEUE_POSITION('j')} AS queue_position,
             (SELECT json_build_object('confirmedAt', f.confirmed_at, 'minutes', f.estimated_minutes)
              FROM maintenance.forecasts f WHERE f.job_id = j.job_id AND f.status = 'confirmed'
              ORDER BY f.confirmed_at DESC LIMIT 1) AS plan
@@ -106,7 +107,7 @@ export type VehicleStatus = {
   vehicleId: number; registrationNo: string; vehicle: string;
   visit: null | {
     stage: string; service: string | null; bay: string | null; queuePosition: number | null;
-    checkedIn: string | null; estimatedReady: string | null; readyForPickup: boolean;
+    checkedIn: string | null; estimatedBayFree: string | null; estimatedReady: string | null; takingLonger: boolean; readyForPickup: boolean;
   };
 };
 
@@ -114,14 +115,19 @@ export async function vehicleStatus(ctx: ToolContext): Promise<{ now: string; ve
   const rows = await myVehicles(ctx.db, ctx.user.customerId);
   const visitsShown = ctx.user.screens.has('MY_VEHICLE_STATUS');
   const today = nowInZone(ctx.timeZone).date;
+  const when = (at: Date) => `${dayText(nowInZone(ctx.timeZone, at).date, today)} around ${clockText(at, ctx.timeZone)}`;
+  // The time engine's live ETAs (the same times the vehicle page shows), only when there is a visit to time
+  const etas = visitsShown && rows.some((r) => r.job_id != null && r.stage !== 'ready') ? await liveEtas(ctx.db) : new Map<number, Eta>();
   return {
     now: clockText(new Date(), ctx.timeZone),
     visitsShown,
     vehicles: rows.map((r) => {
       let visit: VehicleStatus['visit'] = null;
       if (visitsShown && r.stage) {
-        // From the confirmed plan's labour estimate, counted from when it was confirmed (as on the vehicle page)
-        const ready = r.plan?.minutes != null && r.stage !== 'ready' ? new Date(new Date(r.plan.confirmedAt).getTime() + Number(r.plan.minutes) * 60_000) : null;
+        const eta = r.job_id != null && r.stage !== 'ready' ? etas.get(r.job_id) ?? null : null;
+        // Without a live ETA: the confirmed plan's labour estimate, counted from when it was confirmed
+        const planReady = r.plan?.minutes != null && r.stage !== 'ready' ? new Date(new Date(r.plan.confirmedAt).getTime() + Number(r.plan.minutes) * 60_000) : null;
+        const ready = eta ? new Date(eta.readyAt) : planReady;
         const checkedIn = r.checked_in_at ? new Date(r.checked_in_at) : null;
         visit = {
           stage: stageWords(r.stage, Boolean(r.plan)),
@@ -129,7 +135,9 @@ export async function vehicleStatus(ctx: ToolContext): Promise<{ now: string; ve
           bay: ['in_bay', 'inspecting', 'inspected', 'ready'].includes(r.stage) ? r.bay : null,
           queuePosition: r.queue_position === null ? null : Number(r.queue_position),
           checkedIn: checkedIn ? `${dayText(nowInZone(ctx.timeZone, checkedIn).date, today)} ${clockText(checkedIn, ctx.timeZone)}` : null,
-          estimatedReady: ready ? `${dayText(nowInZone(ctx.timeZone, ready).date, today)} around ${clockText(ready, ctx.timeZone)}` : null,
+          estimatedBayFree: eta?.queued ? when(new Date(eta.bayFreeAt)) : null,
+          estimatedReady: ready ? when(ready) : null,
+          takingLonger: eta?.overrun ?? false,
           readyForPickup: r.stage === 'ready',
         };
       }
@@ -242,7 +250,7 @@ export function talkToStaff(ctx: ToolContext, reason?: string) {
 export const FUNCTIONS: GeminiFunction[] = [
   {
     name: 'vehicle_status',
-    description: 'The customer\'s vehicles (vehicleId, plate, model) and, for each, the visit in progress: stage, bay, place in the queue, check-in time and estimated ready time. Call this first for any question about their car.',
+    description: 'The customer\'s vehicles (vehicleId, plate, model) and, for each, the visit in progress: stage, bay, place in the queue, check-in time, when a bay should free up (if still waiting), estimated ready time (an estimate, say "around") and takingLonger (work running past its estimate). Call this first for any question about their car.',
     parameters: { type: 'OBJECT', properties: {} },
   },
   {

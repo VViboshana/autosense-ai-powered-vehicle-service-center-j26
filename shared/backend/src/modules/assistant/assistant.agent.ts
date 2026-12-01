@@ -171,7 +171,12 @@ function statusSentence(v: VehicleStatus) {
   const visit = v.visit;
   if (!visit) return `${name} is not at the service centre right now.`;
   if (visit.readyForPickup) return `${name} is ready for pickup.`;
-  if (visit.queuePosition) return `${name} is waiting for a free bay: it is number ${visit.queuePosition} in the queue.`;
+  const ready = visit.estimatedReady ? ` It should be ready ${visit.estimatedReady}.` : '';
+  if (visit.queuePosition) {
+    const bay = visit.estimatedBayFree ? ` A bay should free up ${visit.estimatedBayFree}.` : '';
+    return `${name} is waiting for a free bay: it is number ${visit.queuePosition} in the queue.${bay}${ready}`;
+  }
   const where = visit.bay ? ` in ${visit.bay}` : '';
-  return `${name}: ${visit.stage.toLowerCase()}${where}.${visit.estimatedReady ? ` It should be ready ${visit.estimatedReady}.` : ''}`;
+  const longer = visit.takingLonger ? ' The work is taking a little longer than planned.' : '';
+  return `${name}: ${visit.stage.toLowerCase()}${where}.${longer}${ready}`;
 }

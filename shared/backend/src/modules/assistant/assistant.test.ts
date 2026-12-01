@@ -5,20 +5,25 @@ import { dayText, slotText, type AssistantEvent } from './assistant.tools.js';
 
 const SCREENS = new Set(['MY_VEHICLE_STATUS', 'MY_INSPECTIONS', 'MY_BOOKINGS']);
 
-/** A fake database: my vehicles query returns one Axio in Bay 3 with a confirmed plan; everything else is empty. */
-function fakeDb(seen: unknown[][] = []): Db {
+const AXIO_IN_BAY = {
+  vehicle_id: 7, job_id: 21, registration_no: 'WP CAB-4521', make: 'Toyota', model: 'Axio', year: 2016,
+  stage: 'inspected', checked_in_at: new Date(), bay: 'Bay 3', service: 'Full service', queue_position: null,
+  plan: { confirmedAt: new Date().toISOString(), minutes: 90 },
+};
+
+/**
+ * A fake database: my vehicles query returns one car (by default the Axio in Bay 3 with a confirmed plan); the time
+ * engine's workshop-wide queries (bays, open jobs) return `workshop`; everything else is empty. Only the customer's
+ * queries are recorded in `seen` (the time engine's are not about one customer).
+ */
+function fakeDb(seen: unknown[][] = [], car: object = AXIO_IN_BAY, workshop: { bays: object[]; jobs: object[] } = { bays: [], jobs: [] }): Db {
   return {
     query: (async (sql: string, params: unknown[] = []) => {
+      if (sql.includes('FROM occupancy.bays b')) return { rows: workshop.bays };
+      if (sql.includes('FROM workshop.jobs j') && !sql.includes('vehicle_claims')) return { rows: workshop.jobs };
+      if (sql.includes('eta_factors')) return { rows: [] };
       seen.push(params);
-      if (sql.includes('LEFT JOIN LATERAL')) {
-        return {
-          rows: [{
-            vehicle_id: 7, registration_no: 'WP CAB-4521', make: 'Toyota', model: 'Axio', year: 2016,
-            stage: 'inspected', checked_in_at: new Date(), bay: 'Bay 3', service: 'Full service', queue_position: null,
-            plan: { confirmedAt: new Date().toISOString(), minutes: 90 },
-          }],
-        };
-      }
+      if (sql.includes('vehicle_claims') && sql.includes('LEFT JOIN LATERAL')) return { rows: [car] };
       return { rows: [] };
     }) as unknown as Db['query'],
   };
@@ -53,6 +58,22 @@ describe('assistant without the AI model (templates)', () => {
     const answer = events.find((e) => e.type === 'answer');
     expect(answer).toMatchObject({ source: 'template' });
     expect(answer && 'text' in answer && answer.text).toMatch(/Toyota Axio.*Bay 3.*ready/);
+  });
+
+  it('tells a waiting customer when a bay frees up and when the car should be ready (time engine)', async () => {
+    const now = new Date();
+    const waiting = { ...AXIO_IN_BAY, stage: 'waiting_for_bay', bay: null, queue_position: '1', plan: null };
+    const workshop = {
+      bays: [{ bay_id: 1 }],
+      jobs: [
+        { job_id: 20, stage: 'in_bay', bay_id: 1, bay_entered_at: now, checked_in_at: now, service_code: 'OIL', service_minutes: 60 },
+        { job_id: 21, stage: 'waiting_for_bay', bay_id: null, bay_entered_at: null, checked_in_at: now, service_code: 'OIL', service_minutes: 48 },
+      ],
+    };
+    const events = await ask('Is my car ready?', { db: fakeDb([], waiting, workshop) });
+    const answer = events.find((e) => e.type === 'answer');
+    const text = answer && 'text' in answer ? answer.text : '';
+    expect(text).toMatch(/number 1 in the queue\. A bay should free up (today|tomorrow) around .*\. It should be ready (today|tomorrow) around/);
   });
 
   it('offers the service centre for prices, in Sinhala too', async () => {
