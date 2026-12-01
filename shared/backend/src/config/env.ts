@@ -29,6 +29,11 @@ const schema = z.object({
    */
   GEMINI_API_KEY: z.string().min(10).optional(),
   GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash'), // 3.8-flash timed out on the free tier (27 Oct 2026); 3.5-flash answered in ~8 s
+  /**
+   * The model for the customer chat assistant ("Ask the garage"). Flash-Lite: one question takes 2-4 calls, and the free
+   * tier allows far more Flash-Lite calls a day than Flash. Uses GEMINI_API_KEY; without it the assistant answers from templates.
+   */
+  GEMINI_ASSISTANT_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
 });
 
